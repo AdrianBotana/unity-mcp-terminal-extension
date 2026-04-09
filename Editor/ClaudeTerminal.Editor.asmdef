@@ -1,0 +1,17 @@
+{
+    "name": "ClaudeTerminal.Editor",
+    "rootNamespace": "ClaudeTerminal.Editor",
+    "references": [
+        "MCPForUnity.Editor"
+    ],
+    "includePlatforms": [
+        "Editor"
+    ],
+    "excludePlatforms": [],
+    "overrideReferences": false,
+    "precompiledReferences": [],
+    "autoReferenced": true,
+    "defineConstraints": [],
+    "versionDefines": [],
+    "noEngineReferences": false
+}
