@@ -66,19 +66,6 @@ namespace ClaudeTerminal.Editor
                 EditorPrefs.SetInt(MultiSplitTerminalLauncher.LayoutPrefKey, selected);
             }
 
-            EditorGUILayout.Space(8);
-
-            int currentDelay = EditorPrefs.GetInt(MultiSplitTerminalLauncher.DelayPrefKey,
-                MultiSplitTerminalLauncher.DefaultDelaySec);
-            int newDelay = EditorGUILayout.IntSlider("Claude Startup Delay (sec)", currentDelay, 0, 30);
-            if (newDelay != currentDelay)
-            {
-                EditorPrefs.SetInt(MultiSplitTerminalLauncher.DelayPrefKey, newDelay);
-            }
-            EditorGUILayout.HelpBox(
-                "Seconds to wait before launching Claude Code, giving the MCP server time to initialize.",
-                MessageType.None);
-
             EditorGUILayout.Space(12);
             EditorGUILayout.LabelField("Preview", EditorStyles.miniLabel);
             EditorGUILayout.Space(2);

@@ -24,8 +24,6 @@ namespace ClaudeTerminal.Editor
     public class MultiSplitTerminalLauncher : ITerminalLauncher
     {
         public const string LayoutPrefKey = "ClaudeTerminal_Layout";
-        public const string DelayPrefKey = "ClaudeTerminal_Delay";
-        public const int DefaultDelaySec = 5;
 
         private readonly TerminalLauncher _fallback = new TerminalLauncher();
 
@@ -70,11 +68,22 @@ namespace ClaudeTerminal.Editor
                 "cls\r\n" +
                 command + "\r\n");
 
+            string runStateDir = Path.Combine(projectRoot, "Library", "MCPForUnity", "RunState");
+            string waitScript = Path.Combine(scriptsDir, "wait-for-mcp.cmd");
+            File.WriteAllText(
+                waitScript,
+                "@echo off\r\n" +
+                "echo Waiting for MCP server...\r\n" +
+                ":wait\r\n" +
+                $"if exist \"{runStateDir}\\mcp_http_*.pid\" goto ready\r\n" +
+                "timeout /t 1 /nobreak >nul\r\n" +
+                "goto wait\r\n" +
+                ":ready\r\n" +
+                "echo MCP server detected. Starting Claude Code...\r\n" +
+                "claude --dangerously-skip-permissions\r\n");
+
             string d = $"-d \"{projectRoot}\"";
-            int delay = EditorPrefs.GetInt(DelayPrefKey, DefaultDelaySec);
-            string claude = delay > 0
-                ? $"cmd /k \"timeout /t {delay} /nobreak >nul & claude --dangerously-skip-permissions\""
-                : "cmd /k claude --dangerously-skip-permissions";
+            string claude = $"cmd /k \"{waitScript.Replace("\"", "\"\"")}\"";
             string mcp = $"cmd /k \"{scriptPath.Replace("\"", "\"\"")}\"";
 
             string wtArgs = BuildLayoutArgs(d, mcp, claude);
