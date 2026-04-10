@@ -27,6 +27,7 @@ namespace ClaudeTerminal.Editor
     {
         public const string LayoutPrefKey = "ClaudeTerminal_Layout";
         public const string ResumePrefKey = "ClaudeTerminal_ResumeSession";
+        public const string SkipPermsPrefKey = "ClaudeTerminal_SkipPermissions";
 
         private readonly TerminalLauncher _fallback = new TerminalLauncher();
 
@@ -88,10 +89,11 @@ namespace ClaudeTerminal.Editor
             var claudeCmds = new List<string>();
             for (int i = 0; i < claudePaneCount; i++)
             {
-                string claudeArgs = "--dangerously-skip-permissions";
+                bool skipPerms = EditorPrefs.GetBool(SkipPermsPrefKey, true);
+                string claudeArgs = skipPerms ? "--dangerously-skip-permissions" : "";
                 if (sessionIds != null && i < sessionIds.Count)
                 {
-                    claudeArgs = $"--resume {sessionIds[i]} --dangerously-skip-permissions";
+                    claudeArgs = $"--resume {sessionIds[i]} {claudeArgs}".Trim();
                 }
 
                 string waitScriptPath = Path.Combine(scriptsDir, $"wait-for-mcp-{i}.cmd");

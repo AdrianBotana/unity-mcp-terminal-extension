@@ -78,6 +78,14 @@ namespace ClaudeTerminal.Editor
                 EditorPrefs.SetBool(MultiSplitTerminalLauncher.ResumePrefKey, resumeNew);
             }
 
+            bool skipCurrent = EditorPrefs.GetBool(MultiSplitTerminalLauncher.SkipPermsPrefKey, true);
+            bool skipNew = EditorGUILayout.Toggle("Skip permissions", skipCurrent);
+
+            if (skipNew != skipCurrent)
+            {
+                EditorPrefs.SetBool(MultiSplitTerminalLauncher.SkipPermsPrefKey, skipNew);
+            }
+
             EditorGUILayout.Space(12);
             EditorGUILayout.LabelField("Preview", EditorStyles.miniLabel);
             EditorGUILayout.Space(2);
