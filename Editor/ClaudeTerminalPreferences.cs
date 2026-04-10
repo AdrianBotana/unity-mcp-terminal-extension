@@ -67,6 +67,18 @@ namespace ClaudeTerminal.Editor
             }
 
             EditorGUILayout.Space(12);
+            EditorGUILayout.LabelField("Session", headerStyle);
+            EditorGUILayout.Space(6);
+
+            bool resumeCurrent = EditorPrefs.GetBool(MultiSplitTerminalLauncher.ResumePrefKey, false);
+            bool resumeNew = EditorGUILayout.Toggle("Resume previous sessions", resumeCurrent);
+
+            if (resumeNew != resumeCurrent)
+            {
+                EditorPrefs.SetBool(MultiSplitTerminalLauncher.ResumePrefKey, resumeNew);
+            }
+
+            EditorGUILayout.Space(12);
             EditorGUILayout.LabelField("Preview", EditorStyles.miniLabel);
             EditorGUILayout.Space(2);
 

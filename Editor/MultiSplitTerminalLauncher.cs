@@ -1,6 +1,8 @@
 using System;
+using System.Collections.Generic;
 using System.Diagnostics;
 using System.IO;
+using System.Linq;
 using MCPForUnity.Editor.Services.Server;
 using UnityEditor;
 using UnityEngine;
@@ -24,6 +26,7 @@ namespace ClaudeTerminal.Editor
     public class MultiSplitTerminalLauncher : ITerminalLauncher
     {
         public const string LayoutPrefKey = "ClaudeTerminal_Layout";
+        public const string ResumePrefKey = "ClaudeTerminal_ResumeSession";
 
         private readonly TerminalLauncher _fallback = new TerminalLauncher();
 
@@ -68,25 +71,46 @@ namespace ClaudeTerminal.Editor
                 "cls\r\n" +
                 command + "\r\n");
 
-            string runStateDir = Path.Combine(projectRoot, "Library", "MCPForUnity", "RunState");
-            string waitScript = Path.Combine(scriptsDir, "wait-for-mcp.cmd");
-            File.WriteAllText(
-                waitScript,
-                "@echo off\r\n" +
-                "echo Waiting for MCP server...\r\n" +
-                ":wait\r\n" +
-                $"if exist \"{runStateDir}\\mcp_http_*.pid\" goto ready\r\n" +
-                "timeout /t 1 /nobreak >nul\r\n" +
-                "goto wait\r\n" +
-                ":ready\r\n" +
-                "echo MCP server detected. Starting Claude Code...\r\n" +
-                "claude --dangerously-skip-permissions\r\n");
+            var layout = (TerminalLayout)EditorPrefs.GetInt(LayoutPrefKey, 0);
+            int claudePaneCount = GetClaudePaneCount(layout);
+            bool resume = EditorPrefs.GetBool(ResumePrefKey, false);
 
+            List<string> sessionIds = null;
+            if (resume)
+            {
+                sessionIds = FindRecentSessionIds(projectRoot, claudePaneCount);
+            }
+
+            string runStateDir = Path.Combine(projectRoot, "Library", "MCPForUnity", "RunState");
             string d = $"-d \"{projectRoot}\"";
-            string claude = $"cmd /k \"{waitScript.Replace("\"", "\"\"")}\"";
             string mcp = $"cmd /k \"{scriptPath.Replace("\"", "\"\"")}\"";
 
-            string wtArgs = BuildLayoutArgs(d, mcp, claude);
+            var claudeCmds = new List<string>();
+            for (int i = 0; i < claudePaneCount; i++)
+            {
+                string claudeArgs = "--dangerously-skip-permissions";
+                if (sessionIds != null && i < sessionIds.Count)
+                {
+                    claudeArgs = $"--resume {sessionIds[i]} --dangerously-skip-permissions";
+                }
+
+                string waitScriptPath = Path.Combine(scriptsDir, $"wait-for-mcp-{i}.cmd");
+                File.WriteAllText(
+                    waitScriptPath,
+                    "@echo off\r\n" +
+                    "echo Waiting for MCP server...\r\n" +
+                    ":wait\r\n" +
+                    $"if exist \"{runStateDir}\\mcp_http_*.pid\" goto ready\r\n" +
+                    "timeout /t 1 /nobreak >nul\r\n" +
+                    "goto wait\r\n" +
+                    ":ready\r\n" +
+                    "echo MCP server detected. Starting Claude Code...\r\n" +
+                    $"claude {claudeArgs}\r\n");
+
+                claudeCmds.Add($"cmd /k \"{waitScriptPath.Replace("\"", "\"\"")}\"");
+            }
+
+            string wtArgs = BuildLayoutArgs(d, mcp, claudeCmds);
 
             return new ProcessStartInfo
             {
@@ -97,24 +121,25 @@ namespace ClaudeTerminal.Editor
             };
         }
 
-        private static string BuildLayoutArgs(string d, string mcpCmd, string claudeCmd)
+        private static string BuildLayoutArgs(string d, string mcpCmd, List<string> claudeCmds)
         {
             var layout = (TerminalLayout)EditorPrefs.GetInt(LayoutPrefKey, 0);
 
             switch (layout)
             {
                 // +----------+----------+
-                // | MCP      | Claude 3 |
+                // | MCP      | Claude 1 |
                 // +----------+----------+
-                // | Claude 1 | Claude 2 |
+                // | Claude 3 | Claude 2 |
                 // +----------+----------+
                 case TerminalLayout.Grid2x2:
                     return string.Join(" ; ",
                         $"new-tab {d} {mcpCmd}",
-                        $"split-pane -H {d} {claudeCmd}",
-                        $"split-pane -V {d} {claudeCmd}",
-                        "move-focus up",
-                        $"split-pane -V {d} {claudeCmd}");
+                        $"split-pane -V -s 0.5 {d} {claudeCmds[0]}",
+                        "move-focus left",
+                        $"split-pane -H -s 0.5 {d} {claudeCmds[2]}",
+                        "move-focus right",
+                        $"split-pane -H -s 0.5 {d} {claudeCmds[1]}");
 
                 // +----------+----------+
                 // |          | Claude 1 |
@@ -124,8 +149,8 @@ namespace ClaudeTerminal.Editor
                 case TerminalLayout.MainPlus2Side:
                     return string.Join(" ; ",
                         $"new-tab {d} {mcpCmd}",
-                        $"split-pane -V -s 0.4 {d} {claudeCmd}",
-                        $"split-pane -H {d} {claudeCmd}");
+                        $"split-pane -V -s 0.4 {d} {claudeCmds[0]}",
+                        $"split-pane -H {d} {claudeCmds[1]}");
 
                 // +----------+----------+
                 // |          |          |
@@ -135,7 +160,7 @@ namespace ClaudeTerminal.Editor
                 case TerminalLayout.SideBySide:
                     return string.Join(" ; ",
                         $"new-tab {d} {mcpCmd}",
-                        $"split-pane -V {d} {claudeCmd}");
+                        $"split-pane -V {d} {claudeCmds[0]}");
 
                 // +--------------------+
                 // |       MCP          |
@@ -145,7 +170,7 @@ namespace ClaudeTerminal.Editor
                 case TerminalLayout.VerticalTopDown:
                     return string.Join(" ; ",
                         $"new-tab {d} {mcpCmd}",
-                        $"split-pane -H {d} {claudeCmd}");
+                        $"split-pane -H {d} {claudeCmds[0]}");
 
                 // +--------------------+
                 // |       MCP          |
@@ -156,6 +181,40 @@ namespace ClaudeTerminal.Editor
                 default:
                     goto case TerminalLayout.Grid2x2;
             }
+        }
+
+        private static int GetClaudePaneCount(TerminalLayout layout)
+        {
+            switch (layout)
+            {
+                case TerminalLayout.Grid2x2: return 3;
+                case TerminalLayout.MainPlus2Side: return 2;
+                case TerminalLayout.SideBySide: return 1;
+                case TerminalLayout.VerticalTopDown: return 1;
+                case TerminalLayout.Single: return 0;
+                default: return 3;
+            }
+        }
+
+        private static List<string> FindRecentSessionIds(string projectRoot, int count)
+        {
+            if (count <= 0)
+                return new List<string>();
+
+            string userProfile = Environment.GetFolderPath(Environment.SpecialFolder.UserProfile);
+            string projectPath = Path.GetFullPath(projectRoot);
+            string projectHash = projectPath.Replace(":\\", "--").Replace("\\", "-").Replace("/", "-");
+            string sessionsDir = Path.Combine(userProfile, ".claude", "projects", projectHash);
+
+            if (!Directory.Exists(sessionsDir))
+                return new List<string>();
+
+            return new DirectoryInfo(sessionsDir)
+                .GetFiles("*.jsonl")
+                .OrderByDescending(f => f.LastWriteTime)
+                .Take(count)
+                .Select(f => Path.GetFileNameWithoutExtension(f.Name))
+                .ToList();
         }
 
         private static string FindWindowsTerminal()
