@@ -24,6 +24,8 @@ namespace ClaudeTerminal.Editor
     public class MultiSplitTerminalLauncher : ITerminalLauncher
     {
         public const string LayoutPrefKey = "ClaudeTerminal_Layout";
+        public const string DelayPrefKey = "ClaudeTerminal_Delay";
+        public const int DefaultDelaySec = 5;
 
         private readonly TerminalLauncher _fallback = new TerminalLauncher();
 
@@ -69,8 +71,12 @@ namespace ClaudeTerminal.Editor
                 command + "\r\n");
 
             string d = $"-d \"{projectRoot}\"";
-            string claude = "cmd /k claude --dangerously-skip-permissions";
+            int delay = EditorPrefs.GetInt(DelayPrefKey, DefaultDelaySec);
+            string claude = delay > 0
+                ? $"cmd /k \"timeout /t {delay} /nobreak >nul & claude --dangerously-skip-permissions\""
+                : "cmd /k claude --dangerously-skip-permissions";
             string mcp = $"cmd /k \"{scriptPath.Replace("\"", "\"\"")}\"";
+
             string wtArgs = BuildLayoutArgs(d, mcp, claude);
 
             return new ProcessStartInfo
