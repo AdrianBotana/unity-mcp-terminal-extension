@@ -4,9 +4,7 @@
   "displayName": "Unity MCP Terminal Extension",
   "description": "Opens the MCP for Unity server in Windows Terminal with configurable split-pane layouts running Claude Code. Supports Grid 2x2, Main+Side, Side by Side, Vertical, and Single layouts. Configurable via Edit > Preferences > Claude Terminal.",
   "unity": "2021.3",
-  "dependencies": {
-    "com.coplaydev.unity-mcp": "9.3.1"
-  },
+  "dependencies": {},
   "keywords": [
     "claude",
     "terminal",
