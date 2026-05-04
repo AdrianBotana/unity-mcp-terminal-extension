@@ -87,6 +87,23 @@ namespace ClaudeTerminal.Editor
             }
 
             EditorGUILayout.Space(12);
+            EditorGUILayout.LabelField("MCP", headerStyle);
+            EditorGUILayout.Space(6);
+
+            bool autoStartCurrent = EditorPrefs.GetBool(McpHttpAutoStart.EnabledPrefKey, false);
+            bool autoStartNew = EditorGUILayout.Toggle(
+                new GUIContent("Auto-start HTTP bridge",
+                    "Starts the MCP For Unity HTTP bridge automatically on every Unity load. " +
+                    "Useful for headless flows that need MCP available without manual start. " +
+                    "Requires UseHttpTransport enabled in MCP For Unity settings."),
+                autoStartCurrent);
+
+            if (autoStartNew != autoStartCurrent)
+            {
+                EditorPrefs.SetBool(McpHttpAutoStart.EnabledPrefKey, autoStartNew);
+            }
+
+            EditorGUILayout.Space(12);
             EditorGUILayout.LabelField("Preview", EditorStyles.miniLabel);
             EditorGUILayout.Space(2);
 

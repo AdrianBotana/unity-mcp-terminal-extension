@@ -18,6 +18,10 @@ Choose a layout from **Edit > Preferences > Claude Terminal**:
 
 The preferences panel includes a visual preview of each layout.
 
+## MCP HTTP Auto-Start (optional)
+
+Toggle **Auto-start HTTP bridge** under **Edit > Preferences > Claude Terminal > MCP** to start the MCP for Unity HTTP bridge automatically on every Unity load. Useful for headless flows where MCP needs to be available without manual start. Disabled by default. Requires `UseHttpTransport` enabled in MCP for Unity settings.
+
 ## Requirements
 
 - **Windows Terminal** (`wt.exe`) — pre-installed on Windows 11, available from the [Microsoft Store](https://aka.ms/terminal) for Windows 10
